@@ -9,6 +9,7 @@ use std::{
 use std::{path::PathBuf, sync::mpsc};
 
 use clap::Parser;
+use console::style;
 use env_logger::{Builder, Env};
 use global_hotkey::{hotkey::HotKey, GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use image::DynamicImage;
@@ -48,15 +49,17 @@ fn run_detection(capturer: &Window, db: &Database) {
 
     for (index, item) in items.iter().enumerate() {
         if let Some(item) = item {
-            info!(
-                "{}\n\t{}\t{}\t{}",
-                item.drop_name,
-                item.platinum,
-                item.ducats as f32 / 10.0,
-                if Some(index) == best { "<----" } else { "" }
+            let ppd = (item.ducats as f32)/item.platinum;
+            println!(
+                "{name}{vaulted}: {plat:.2} Plat / {duc:.2} Ducats ({ppd:.2} PPD)\t{best}",
+                name=style(&item.drop_name).bold(),
+                plat=item.platinum,
+                duc=item.ducats,
+                vaulted=if item.vaulted { style(" Vaulted ").bold().on_yellow().white() } else { style("") },
+                best=if Some(index) == best { style("<----").bold() } else { style("") }
             );
         } else {
-            warn!("Unknown item\n\tUnknown");
+            warn!("Unknown item");
         }
     }
 }
@@ -199,7 +202,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (event_sender, event_receiver) = channel();
 
     log_watcher(log_path, event_sender.clone());
-    hotkey_watcher("F12".parse()?, event_sender);
+    hotkey_watcher("F11".parse()?, event_sender);
 
     while let Ok(()) = event_receiver.recv() {
         info!("Capturing");
